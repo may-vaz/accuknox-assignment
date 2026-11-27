@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/*.db
+data/*.db-*
+data/*.png
+data/*.rejects.csv
+.DS_Store

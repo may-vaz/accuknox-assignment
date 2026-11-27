@@ -1,0 +1,24 @@
+name: ci
+
+on: [push, pull_request]
+
+permissions:
+  contents: read   # least privilege for the workflow token
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Static security scan
+        run: pip install bandit && bandit -q -r common ps1_books ps2_scores ps3_csv_import mock_api
+      - name: Dependency vulnerability audit
+        run: pip install pip-audit && pip-audit -r requirements.txt

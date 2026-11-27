@@ -1,0 +1,17 @@
+{
+  "numFound": 12,
+  "docs": [
+    {"key": "/works/OL1001W", "title": "Security Engineering", "author_name": ["Ross Anderson"], "first_publish_year": 2001},
+    {"key": "/works/OL1002W", "title": "The Art of Computer Programming", "author_name": ["Donald E. Knuth"], "first_publish_year": 1968},
+    {"key": "/works/OL1003W", "title": "Artificial Intelligence: A Modern Approach", "author_name": ["Stuart Russell", "Peter Norvig"], "first_publish_year": 1995},
+    {"key": "/works/OL1004W", "title": "Deep Learning", "author_name": ["Ian Goodfellow", "Yoshua Bengio", "Aaron Courville"], "first_publish_year": 2016},
+    {"key": "/works/OL1005W", "title": "Designing Data-Intensive Applications", "author_name": ["Martin Kleppmann"], "first_publish_year": 2017},
+    {"key": "/works/OL1006W", "title": "Applied Cryptography", "author_name": ["Bruce Schneier"], "first_publish_year": 1994},
+    {"key": "/works/OL1007W", "title": "Kubernetes Security and Observability", "author_name": ["Brendan Creane", "Amit Gupta"], "first_publish_year": 2021},
+    {"key": "/works/OL1008W", "title": "Learning eBPF", "author_name": ["Liz Rice"], "first_publish_year": 2023},
+    {"key": "/works/OL1009W", "title": "Book With No Author", "first_publish_year": 2010},
+    {"key": "/works/OL1010W", "title": "  Messy\u0007   Title\twith control chars ", "author_name": ["Test Author"], "first_publish_year": "1999"},
+    {"key": "/works/OL1011W", "author_name": ["Missing Title"], "first_publish_year": 2000},
+    {"key": "/works/OL1001W", "title": "Security Engineering (duplicate key)", "author_name": ["Ross Anderson"], "first_publish_year": 2001}
+  ]
+}
