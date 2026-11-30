@@ -1,6 +1,7 @@
 # AccuKnox Assignment: Problem Statement 1
 
 By Maeve Vas
+**Full written answers (all 3 problem statements):** [Maeve-AccuKnox-Assignment.pdf](Maeve-AccuKnox-Assignment.pdf)
 
 This repository has the code for the three tasks in Problem Statement 1.
 
