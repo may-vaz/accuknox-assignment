@@ -1,84 +1,152 @@
-# AccuKnox AI Security Engineer — Problem Statement 1
+# AccuKnox Assignment: Problem Statement 1
 
-Author: **Maeve Vas**
+By Maeve Vas
 
-This repository covers the three Problem Statement 1 tasks. They share one hardened HTTP layer, one SQLite layer and one test suite.
+This repository has the code for the three tasks in Problem Statement 1.
 
-| Task | Package | What it does |
+| Task | Folder | What it does |
 | --- | --- | --- |
-| 1. API data retrieval and storage | `ps1_books/` | Fetches books (title, author, publication year) from the Open Library Search API, upserts them into SQLite and prints a table. |
-| 2. Data processing and visualisation | `ps2_scores/` | Fetches student scores from an API, computes class, student and subject averages, and saves a bar chart. |
-| 3. CSV import to a database | `ps3_csv_import/` | Streams a users CSV (name, email), validates and de-duplicates it, and upserts it into SQLite, writing a rejects report. |
-| Offline API | `mock_api/` | Standard-library mock of both APIs, so everything runs and tests without internet access. |
+| 1. API data retrieval and storage | `ps1_books` | Gets books from a REST API, saves them in a SQLite database and prints them as a table |
+| 2. Data processing and visualization | `ps2_scores` | Gets student scores from an API, works out the averages and draws a bar chart |
+| 3. CSV data import | `ps3_csv_import` | Reads users (name and email) from a CSV file and saves them in a SQLite database |
 
-## Quick start
+## How to run it
+
+You need Python 3.11 or newer. SQLite comes with Python, so there is nothing else to install.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                       # 15 tests: unit plus integration against the mock API
+```
 
-# Task 1 against the live Open Library API
-python -m ps1_books.main --query "computer security" --limit 25
+Run the tests:
 
-# Tasks 1 and 2 offline
-python -m mock_api.server --port 8765 &
-python -m ps1_books.main --base-url http://127.0.0.1:8765 --query "*"
-python -m ps2_scores.main --base-url http://127.0.0.1:8765 --out data/student_scores.png
+```bash
+python -m pytest -q
+```
+
+Run each task:
+
+```bash
+# Task 1 (uses the real Open Library API)
+python -m ps1_books.main --query "computer security" --limit 10
+
+# Task 2 (start the practice API first)
+python -m mock_api.server &
+python -m ps2_scores.main
 
 # Task 3
-python -m ps3_csv_import.main data/users_sample.csv --db data/users.db
-python -m ps3_csv_import.main data/users_sample.csv --dry-run   # validate only, write nothing
+python -m ps3_csv_import.main data/users_sample.csv
 ```
+
+## How the folders connect
+
+```mermaid
+flowchart LR
+    subgraph Tasks
+        T1[ps1_books]
+        T2[ps2_scores]
+        T3[ps3_csv_import]
+    end
+    subgraph common
+        H[http.py]
+        D[db.py]
+    end
+    T1 --> H
+    T1 --> D
+    T2 --> H
+    T3 --> D
+    H --> OL[Open Library API]
+    H --> M[mock_api]
+    D --> DB[(SQLite files in data)]
+```
+
+## What each folder is for
+
+| Folder | Purpose |
+| --- | --- |
+| `ps1_books` | Task 1 |
+| `ps2_scores` | Task 2 |
+| `ps3_csv_import` | Task 3 |
+| `common` | Code all three tasks share: safe API calls (`http.py`), database setup (`db.py`) and hiding emails in logs (`logging_utils.py`). Written once so it is not copied three times |
+| `mock_api` | A small practice API that runs on your own laptop. Task 2 needs it because no public student scores API exists. The tests also use it so they work without internet |
+| `data` | The sample CSV for Task 3. The databases (`books.db`, `users.db`) and the chart are also created here when you run the code |
+| `tests` | Automatic checks that the code works, including the security checks |
+
+## Task 1: Books
+
+```mermaid
+flowchart LR
+    A[Open Library API] --> B[Check each book]
+    B -- valid --> C[(books.db)]
+    B -- invalid --> D[Skipped and counted]
+    C --> E[Table in the terminal]
+```
+
+* The API is [Open Library](https://openlibrary.org/dev/docs/api/search). It is free and needs no key.
+* Each book is checked before it is saved. A book with no title is skipped. A year that is text instead of a number is not used.
+* Each book has a unique ID from the API, so running the script twice does not create duplicates. Existing rows are updated instead (this is called an upsert).
+
+## Task 2: Student scores
+
+```mermaid
+flowchart LR
+    A[Scores API] --> B[Check each score]
+    B -- valid --> C[Work out averages]
+    B -- invalid --> D[Rejected and counted]
+    C --> E[Bar chart saved as PNG]
+```
+
+* No public scores API exists, so I made one in `mock_api`. The client code works the same with a real API. Only the URL changes.
+* Scores must be numbers from 0 to 100. A score of 140 or the word "ninety" is rejected, not fixed.
+* The script prints the class average, the average per subject and the average per student.
+* The chart shows one bar per student with a dashed line for the class average. Students below the average are grey.
+
+The data the practice API returns looks like this:
+
+```json
+{"class": "AI-101", "scores": [{"student_id": "S001", "name": "Asha", "subject": "Math", "score": 88}]}
+```
+
+## Task 3: CSV import
+
+```mermaid
+flowchart LR
+    A[users.csv] --> B[Check each row]
+    B -- valid --> C{Email seen already?}
+    C -- no --> D[(users.db)]
+    C -- yes --> E[Skipped as duplicate]
+    B -- invalid --> F[rejects.csv with line number and reason]
+```
+
+* Emails are changed to lower case so `ROHAN@Example.com` and `rohan@example.com` count as the same person.
+* Bad rows are not thrown away silently. They go to a rejects file with the line number and the reason.
+* Everything is saved in one go. If something fails halfway, nothing is saved (a transaction).
+* Use `--dry-run` to check a file without saving anything.
+
+## Security
+
+The data from an API or a CSV file comes from outside the program, so the code treats it as untrusted.
+
+| Risk | What the code does |
+| --- | --- |
+| SQL injection | Values are always passed with `?` placeholders, never joined into the SQL text. A test proves a `DROP TABLE` attack is saved as plain text |
+| Bad or harmful data | Every field is checked for type and length. Hidden control characters are removed |
+| A slow or broken API | Every request has a timeout and a limited number of retries. Very large responses are refused |
+| Spreadsheet formula attack | Names starting with `=`, `+`, `-` or `@` are rejected. They could run as formulas if the data were opened in Excel later |
+| Personal data in logs | Emails are hidden in logs (`m***s@example.com`). The rejects file has only line numbers and reasons, no emails |
 
 ## Assumptions
 
-1. **Books API:** the public [Open Library Search API](https://openlibrary.org/dev/docs/api/search). It needs no key and returns `title`, `author_name` and `first_publish_year`. Only those fields are requested (`fields=` parameter).
-2. **Scores API:** no public API exists, so the contract below is assumed and served by `mock_api`. Pointing `--base-url` at a real service needs no code change.
-   ```json
-   {"class": "AI-101", "scores": [{"student_id": "S001", "name": "Asha", "subject": "Math", "score": 88}]}
-   ```
-3. **Average:** the class average is the mean of every valid score. The chart shows each student's mean across subjects, with the class average as a reference line.
-4. **Users CSV:** has a header row with at least `name` and `email`. Extra columns are ignored. Emails are unique per user, case-insensitively.
+1. The books API is Open Library.
+2. The scores API follows the format shown above.
+3. The class average is the average of every valid score.
+4. The CSV has a header row with `name` and `email` columns.
+5. All sample data in this repository is made up. No data was provided with the assignment.
 
-## Design decisions
+## What I would add for a real product
 
-**Untrusted input everywhere.** API responses and CSV rows cross a trust boundary, so they get the same handling a prompt firewall gives LLM input:
-
-- HTTP: connect and read timeouts, bounded retries with exponential backoff (GET only; 429 and 5xx; honours `Retry-After`), a 5 MiB response cap, and a content-type check before JSON parsing (`common/http.py`).
-- Validation: every field is type-checked and length-limited, and control characters are stripped. A string `"1999"` or a boolean is not coerced into a year. A score of 140 or `"ninety"` is rejected, not clipped. Bad records are counted and skipped, so they never crash the run.
-- SQL: only `?` placeholders are used. `ORDER BY` cannot be parameterised, so it comes from an allow-list. `LIKE` wildcards in user filters are escaped. Tests prove that a `'; DROP TABLE` payload is stored as plain data.
-- CSV formula injection: names starting with `= + - @` are rejected, because they would execute if the data were ever exported back to a spreadsheet.
-
-**Data integrity.**
-
-- Upserts on natural keys (`source_key`, `email`) make every job idempotent. Re-running never creates duplicates.
-- `CHECK` and `UNIQUE` constraints in the schema back up the application checks (defence in depth).
-- The CSV import runs in one transaction: all or nothing. `--dry-run` validates and then rolls back.
-- A versioned migration runner (`PRAGMA user_version`) lets the schema evolve without data loss.
-- SQLite runs with WAL, `foreign_keys=ON` and `busy_timeout`.
-
-**Privacy (relevant to AI DLP).** Email addresses are PII. They are normalised, never logged in clear (`mask_email`), and the rejects report holds only line numbers and reasons, so it can be shared with the data owner without leaking personal data.
-
-**Scale.** The CSV importer streams rows and writes in batches of 1,000, so memory stays flat for any file size. A 200 MB file-size guard bounds the work.
-
-**Supply chain.** Two runtime dependencies (`requests`, `matplotlib`). CI runs the tests on Python 3.11 to 3.13, `bandit` (static security scan, currently clean) and `pip-audit` (known-CVE check), using a read-only workflow token.
-
-## Project layout
-
-```
-common/            http.py (hardened client), db.py (SQLite + migrations), logging_utils.py (PII masking)
-ps1_books/         models.py · client.py · repository.py · main.py
-ps2_scores/        client.py · analysis.py (pure functions) · chart.py · main.py
-ps3_csv_import/    validation.py · importer.py · main.py
-mock_api/          server.py + fixtures (including deliberately malformed records)
-tests/             pytest suite
-data/              users_sample.csv (good, bad and duplicate rows)
-```
-
-## What I would add for production
-
-- Swap SQLite for Postgres when there are several writers. The repository layer is the only code that would change.
-- Structured JSON logs and OpenTelemetry traces around each external call.
-- Schedule the fetch jobs with incremental sync (store `updated_at` and the last cursor) instead of full refreshes.
-- Encrypt PII at rest (SQLCipher or column-level encryption), and add a retention policy for the users table.
+* Use PostgreSQL instead of SQLite if many users write at the same time.
+* Encrypt the personal data stored in the database.
+* Run the fetch jobs on a schedule and only fetch what changed.
